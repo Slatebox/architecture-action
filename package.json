@@ -8,7 +8,7 @@
   "engines": { "node": ">=20" },
   "scripts": {
     "build": "esbuild src/index.mjs --bundle --platform=node --format=esm --target=node20 --legal-comments=inline --outfile=dist/index.mjs",
-    "test": "node --test test/",
+    "test": "node --test test/*.test.mjs",
     "check-dist": "npm run build && git diff --exit-code -- dist/"
   },
   "devDependencies": {
