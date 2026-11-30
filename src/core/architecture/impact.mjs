@@ -49,7 +49,7 @@ export function impactOf(baseModel, headModel, delta, changedPaths) {
 
 export const KIND_WORD = Object.freeze({ added: 'added', touched: 'changed', removed: 'removed', blast: 'depends on a change' })
 
-const MERMAID_CLASS = { added: 'fill:#dcfce7,stroke:#16a34a', touched: 'fill:#fef3c7,stroke:#d97706', removed: 'fill:#fee2e2,stroke:#dc2626', blast: 'fill:#f1f5f9,stroke:#94a3b8' }
+const MERMAID_CLASS = { added: 'fill:#dcfce7,stroke:#16a34a,color:#0f172a', touched: 'fill:#fef3c7,stroke:#d97706,color:#0f172a', removed: 'fill:#fee2e2,stroke:#dc2626,color:#0f172a', blast: 'fill:#f1f5f9,stroke:#94a3b8,color:#0f172a' }
 
 /** The modules' Mermaid: flowchart LR, at most 40 nodes (modules that only depend on a change go first). */
 export function impactMermaid(impact) {
@@ -155,6 +155,7 @@ export function systemImpact(baseModel, headModel) {
   return { services, edges: shownEdges, counts, empty }
 }
 
+// Fills are light, so each class sets dark text: GitHub's dark theme would otherwise draw light text on them.
 // Mermaid shapes by kind: a way in is a flag, a store a cylinder, a queue a parallelogram,
 // something outside a hexagon, a service or function a rounded box.
 const SHAPE = {
@@ -165,7 +166,7 @@ const SHAPE = {
   service: (label) => `(${label})`,
   function: (label) => `(${label})`,
 }
-const SYSTEM_CLASS = { added: 'fill:#dcfce7,stroke:#16a34a', removed: 'fill:#fee2e2,stroke:#dc2626,stroke-dasharray:4 3', changed: 'fill:#fef3c7,stroke:#d97706', kept: 'fill:#f8fafc,stroke:#94a3b8' }
+const SYSTEM_CLASS = { added: 'fill:#dcfce7,stroke:#16a34a,color:#0f172a', removed: 'fill:#fee2e2,stroke:#dc2626,stroke-dasharray:4 3,color:#0f172a', changed: 'fill:#fef3c7,stroke:#d97706,color:#0f172a', kept: 'fill:#f8fafc,stroke:#94a3b8,color:#0f172a' }
 const CHANGE_WORD = { added: 'added', removed: 'removed', changed: 'changed', kept: null }
 
 /**

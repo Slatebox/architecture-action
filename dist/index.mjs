@@ -1926,7 +1926,7 @@ function impactOf(baseModel, headModel, delta, changedPaths) {
   };
 }
 var KIND_WORD = Object.freeze({ added: "added", touched: "changed", removed: "removed", blast: "depends on a change" });
-var MERMAID_CLASS = { added: "fill:#dcfce7,stroke:#16a34a", touched: "fill:#fef3c7,stroke:#d97706", removed: "fill:#fee2e2,stroke:#dc2626", blast: "fill:#f1f5f9,stroke:#94a3b8" };
+var MERMAID_CLASS = { added: "fill:#dcfce7,stroke:#16a34a,color:#0f172a", touched: "fill:#fef3c7,stroke:#d97706,color:#0f172a", removed: "fill:#fee2e2,stroke:#dc2626,color:#0f172a", blast: "fill:#f1f5f9,stroke:#94a3b8,color:#0f172a" };
 function impactMermaid(impact) {
   let modules = impact.modules;
   let dropped = 0;
@@ -2022,7 +2022,7 @@ var SHAPE = {
   service: (label) => `(${label})`,
   function: (label) => `(${label})`
 };
-var SYSTEM_CLASS = { added: "fill:#dcfce7,stroke:#16a34a", removed: "fill:#fee2e2,stroke:#dc2626,stroke-dasharray:4 3", changed: "fill:#fef3c7,stroke:#d97706", kept: "fill:#f8fafc,stroke:#94a3b8" };
+var SYSTEM_CLASS = { added: "fill:#dcfce7,stroke:#16a34a,color:#0f172a", removed: "fill:#fee2e2,stroke:#dc2626,stroke-dasharray:4 3,color:#0f172a", changed: "fill:#fef3c7,stroke:#d97706,color:#0f172a", kept: "fill:#f8fafc,stroke:#94a3b8,color:#0f172a" };
 var CHANGE_WORD = { added: "added", removed: "removed", changed: "changed", kept: null };
 function systemMermaid(system, { maxNodes = COMMENT_NODES } = {}) {
   let services = system.services;
