@@ -1,0 +1,9 @@
+# Code owners are asked to review pull requests that touch their paths.
+# Review is not a merge gate here (see GOVERNANCE.md): a maintainer lands accepted changes on main.
+
+*                      @TimHeckel
+
+# Workflows run with this repository's token: changes here get a maintainer's review.
+/.github/workflows/    @TimHeckel
+/action.yml            @TimHeckel
+/SECURITY.md           @TimHeckel

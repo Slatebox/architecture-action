@@ -1,6 +1,6 @@
 {
   "name": "architecture-action",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "A GitHub Action that comments an architecture diff (services, connections, data stores, ways in) as a Mermaid diagram on every pull request, with an optional review check.",
   "license": "MIT",

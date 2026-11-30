@@ -1,4 +1,5 @@
-# The action on its own pull requests.
+# The action on its own pull requests. No secrets belong in this job: on a fork pull request,
+# "uses: ./" runs the fork's own dist/ (with the read-only token GitHub gives fork runs).
 name: Architecture diff
 on:
   pull_request:
@@ -12,5 +13,7 @@ jobs:
   diff:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          persist-credentials: false
       - uses: ./

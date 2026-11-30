@@ -1,0 +1,82 @@
+# Repository labels: the same set as Slatebox/slatebox, with this repository's areas.
+# Edit here, not in the GitHub UI: .github/workflows/labels.yml applies
+# this file when it changes on main (labels missing here are left alone, never deleted).
+# Colors are hex without "#".
+
+# Kind
+- name: bug
+  color: d73a4a
+  description: Something isn't working
+- name: enhancement
+  color: a2eeef
+  description: New feature or request
+- name: documentation
+  color: 0075ca
+  description: Improvements or additions to documentation
+- name: security
+  color: b60205
+  description: Security hardening (report vulnerabilities privately, see SECURITY.md)
+- name: performance
+  color: fbca04
+  description: Faster or lighter
+- name: breaking-change
+  color: b60205
+  description: Needs a major version (or a minor before 1.0)
+- name: dependencies
+  color: 0366d6
+  description: A dependency update
+- name: github-actions
+  color: 000000
+  description: A GitHub Actions update
+
+# Area
+- name: "area: extractors"
+  color: c5def5
+  description: What the diagram reads (src/core, synced from Slatebox/slatebox)
+- name: "area: diagram"
+  color: c5def5
+  description: The diff and the Mermaid diagram
+- name: "area: comment"
+  color: c5def5
+  description: The pull request comment and job summary
+- name: "area: review-check"
+  color: c5def5
+  description: The Slatebox architecture review status and sign-offs
+- name: "area: live-slate"
+  color: c5def5
+  description: Drawing the diagram on a Slatebox slate
+- name: "area: ci"
+  color: c5def5
+  description: Workflows, releases and repository tooling (.github/)
+- name: "area: docs"
+  color: c5def5
+  description: The README and the guides in this repository
+
+# Status and triage
+- name: needs-triage
+  color: ededed
+  description: Waiting for a maintainer to look
+- name: needs-repro
+  color: ededed
+  description: Needs steps that reproduce it
+- name: good first issue
+  color: 7057ff
+  description: Good for newcomers
+- name: help wanted
+  color: "008672"
+  description: Extra attention is needed
+- name: question
+  color: d876e3
+  description: Further information is requested (questions belong in Discussions)
+- name: duplicate
+  color: cfd3d7
+  description: This issue or pull request already exists
+- name: invalid
+  color: e4e669
+  description: This doesn't seem right
+- name: wontfix
+  color: ffffff
+  description: This will not be worked on
+- name: ignore-for-release
+  color: ededed
+  description: Left out of generated release notes

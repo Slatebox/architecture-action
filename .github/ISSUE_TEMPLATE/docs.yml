@@ -1,0 +1,23 @@
+name: Documentation
+description: Something in the README or another guide here is wrong, missing or unclear.
+labels: ["documentation", "needs-triage"]
+body:
+  - type: input
+    id: page
+    attributes:
+      label: File or section
+      description: A link to the section, or the file's path.
+      placeholder: README.md#with-the-review-check
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What's wrong or missing
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: What it should say
+      description: Optional. Suggested wording is very welcome.

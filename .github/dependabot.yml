@@ -1,0 +1,28 @@
+# Weekly, grouped dependency updates. Security updates are separate and immediate.
+# A dependency update that changes the bundle needs dist/ rebuilt before it lands
+# (CI's dist check says so); a maintainer does that when landing it.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    labels: [dependencies]
+    commit-message:
+      prefix: build
+      include: scope
+    groups:
+      npm:
+        patterns: ["*"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    labels: [github-actions]
+    commit-message:
+      prefix: ci
+    groups:
+      actions:
+        patterns: ["*"]

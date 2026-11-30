@@ -1,5 +1,10 @@
 # Slatebox Architecture Diff
 
+[![Test](https://github.com/Slatebox/architecture-action/actions/workflows/test.yml/badge.svg)](https://github.com/Slatebox/architecture-action/actions/workflows/test.yml)
+[![Release](https://img.shields.io/github/v/release/Slatebox/architecture-action)](https://github.com/Slatebox/architecture-action/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/Slatebox/architecture-action/badge)](https://scorecard.dev/viewer/?uri=github.com/Slatebox/architecture-action)
+
 A GitHub Action that shows what each pull request changes in your architecture. It reads your code and config, and posts one comment with a Mermaid diagram of what changed:
 
 - **Services and functions** added, removed or changed
@@ -176,6 +181,13 @@ To comment on fork pull requests from the first push, run it on `pull_request_ta
 
 The extractors are the same ones Slatebox uses for its GitHub integration. They live in the [Slatebox repository](https://github.com/Slatebox/slatebox/tree/main/web/app/imports/api/common/architecture) under the MIT License, and are copied into `src/core` here (see `src/core/SOURCE`).
 
+## Versioning
+
+Releases follow [Semantic Versioning](https://semver.org) and are listed in [CHANGELOG.md](CHANGELOG.md) and on the [releases page](https://github.com/Slatebox/architecture-action/releases).
+
+- `@v1` moves to each new `v1.x.y` release, so you get fixes without editing your workflow. A breaking change would come as `v2`.
+- `@v1.0.1` (a full version) or a commit SHA never moves. Pin one of these if your workflows must not change under you, and watch the releases for security fixes. Dependabot's `github-actions` updates keep a pinned version current.
+
 ## Development
 
 ```sh
@@ -184,7 +196,13 @@ npm test
 npm run build   # writes dist/index.mjs, which the action runs; commit it
 ```
 
-`scripts/sync-core.sh <slatebox checkout>` refreshes `src/core` from Slatebox.
+`scripts/sync-core.sh <slatebox checkout>` refreshes `src/core` from Slatebox. Changes to what the diagram reads are made in Slatebox, not in `src/core` here.
+
+## Contributing and help
+
+- Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) for setup, tests and how pull requests land, and the [Code of Conduct](CODE_OF_CONDUCT.md).
+- Questions go to [Slatebox support](https://support.slatebox.com), the Discussions on the main Slatebox repository; bugs to [issues](https://github.com/Slatebox/architecture-action/issues/new/choose). See [SUPPORT.md](SUPPORT.md).
+- Security problems: a [private report](https://github.com/Slatebox/architecture-action/security/advisories/new), never a public issue. See [SECURITY.md](SECURITY.md).
 
 ## License
 

@@ -1,0 +1,41 @@
+name: Feature request
+description: A concrete change you'd like to see. Open-ended ideas fit better in Slatebox support.
+labels: ["enhancement", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Still shaping the idea? Start in [Ideas](https://github.com/Slatebox/slatebox/discussions/categories/ideas), where others can weigh in. A new file type for the diagram (an extractor) is built in [Slatebox/slatebox](https://github.com/Slatebox/slatebox), and this form is a fine place to ask for one.
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What are you trying to do, and what gets in the way today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you'd like
+      description: The change, as you would explain it to a teammate. Example files or a sketch of the diagram help.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - What the diagram reads (a new file type or tool)
+        - The diagram or the comment
+        - The review check
+        - The live slate
+        - Inputs, outputs or setup
+        - Something else
+    validations:
+      required: true
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contributing
+      options:
+        - label: I'd like to work on this myself (see CONTRIBUTING.md).

@@ -1,0 +1,49 @@
+# Labels pull requests by path and welcomes first-time contributors.
+#
+# Runs on pull_request_target so it can label and comment on pull requests from forks. That is
+# safe only because no step checks out or runs the pull request's code: actions/labeler reads the
+# list of changed files through the API and its config (.github/labeler.yml) from the base branch,
+# and the welcome step only reads the event payload. Never add a checkout of the pull request here.
+name: Pull request triage
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  triage:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/labeler@8558fd74291d67161a8a78ce36a881fa63b766a9  # v5.0.0
+        with:
+          sync-labels: false
+      - name: Welcome a first-time contributor
+        if: >-
+          github.event.action == 'opened' &&
+          (github.event.pull_request.author_association == 'FIRST_TIME_CONTRIBUTOR' ||
+           github.event.pull_request.author_association == 'FIRST_TIMER')
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b  # v7.1.0
+        with:
+          script: |
+            const body = [
+              `Thanks for your first pull request to Slatebox Architecture Diff, @${context.payload.pull_request.user.login}!`,
+              '',
+              'A maintainer will take a look, usually within 5 business days. A few things that help it land:',
+              '',
+              '- Run `npm test` and `npm run build`, and commit the rebuilt `dist/` (CI checks it).',
+              '- Changes to `src/core` (what the diagram reads) belong in [Slatebox/slatebox](https://github.com/Slatebox/slatebox); we sync them here.',
+              '- CI on a first pull request from a fork waits for a maintainer to approve the run.',
+              '',
+              'How pull requests land is in [CONTRIBUTING.md](https://github.com/Slatebox/architecture-action/blob/main/CONTRIBUTING.md#how-pull-requests-land).',
+            ].join('\n');
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.payload.pull_request.number,
+              body,
+            });

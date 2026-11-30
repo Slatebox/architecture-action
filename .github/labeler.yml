@@ -1,0 +1,26 @@
+# Labels pull requests by the paths they change (actions/labeler v5, used by
+# .github/workflows/pr-triage.yml).
+"area: extractors":
+  - changed-files:
+      - any-glob-to-any-file: ["src/core/**", "scripts/sync-core.sh"]
+"area: diagram":
+  - changed-files:
+      - any-glob-to-any-file: ["src/diff.mjs"]
+"area: comment":
+  - changed-files:
+      - any-glob-to-any-file: ["src/comment.mjs"]
+"area: review-check":
+  - changed-files:
+      - any-glob-to-any-file: ["src/review.mjs"]
+"area: live-slate":
+  - changed-files:
+      - any-glob-to-any-file: ["src/slatebox.mjs"]
+"area: ci":
+  - changed-files:
+      - any-glob-to-any-file: [".github/**"]
+"area: docs":
+  - changed-files:
+      - any-glob-to-any-file: ["*.md", "docs/**"]
+dependencies:
+  - changed-files:
+      - any-glob-to-any-file: ["package.json", "package-lock.json"]
