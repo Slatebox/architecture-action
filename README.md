@@ -94,7 +94,7 @@ To make it harder to get around:
 - Protect `.github/workflows/` with a `CODEOWNERS` entry, and turn on **Require review from Code Owners** in your branch protection rules.
 - Limit who has write access.
 
-It is not a signed attestation. A sign-off here is a dated sign-off on the pull request. For a signed record of a diagram, a person opens the live slate in Slatebox and chooses **Mark as reviewed** (free on every plan): Slatebox keeps who signed it off, when, their note and the SHA-256 of the version, with a public check page. The action does not make signed versions itself: a signed version is a person's review in Slatebox, and an API token cannot make one.
+It is not a signed attestation. A sign-off here is a dated sign-off on the pull request. For a signed record of a diagram, a person opens the live slate in Slatebox and chooses **Mark as reviewed** (free for everyone): Slatebox keeps who signed it off, when, their note and the SHA-256 of the version, with a public check page. The action does not make signed versions itself: a signed version is a person's review in Slatebox, and an API token cannot make one.
 
 
 ### With a live slate
