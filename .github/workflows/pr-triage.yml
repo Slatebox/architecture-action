@@ -33,7 +33,7 @@ jobs:
             const body = [
               `Thanks for your first pull request to Slatebox Architecture Diff, @${context.payload.pull_request.user.login}!`,
               '',
-              'A maintainer will take a look, usually within 5 business days. A few things that help it land:',
+              'A maintainer will take a look, usually within a week. A few things that help it land:',
               '',
               '- Run `npm test` and `npm run build`, and commit the rebuilt `dist/` (CI checks it).',
               '- Changes to `src/core` (what the diagram reads) belong in [Slatebox/slatebox](https://github.com/Slatebox/slatebox); we sync them here.',

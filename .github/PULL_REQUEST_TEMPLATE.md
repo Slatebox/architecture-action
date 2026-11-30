@@ -17,6 +17,7 @@ Thanks for contributing! A few things that help this land quickly (CONTRIBUTING.
 ## Checklist
 
 - [ ] The title follows Conventional Commits (`type(scope): summary`); a breaking change says so with `!`.
+- [ ] Every commit is signed off (`git commit -s`) under the [Developer Certificate of Origin](https://developercertificate.org).
 - [ ] `npm test` passes; new behavior has a test.
 - [ ] `npm run build` was run and the rebuilt `dist/` is committed.
 - [ ] `src/core` is unchanged (extractor changes go to Slatebox/slatebox).

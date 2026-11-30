@@ -71,6 +71,23 @@ To try the action on a pull request of your own, push your branch to your fork a
 A failing test is fixed in the code, or in the test only when the test itself is wrong. Never
 loosen a test to make it pass.
 
+## Sign your commits
+
+Every commit in a pull request carries a `Signed-off-by` line with your name and the email of the
+commit's author. It says you agree to the [Developer Certificate of Origin](https://developercertificate.org)
+(DCO 1.1): that you wrote the change, or otherwise have the right to submit it under the project's
+license. Git adds the line for you:
+
+```sh
+git commit -s -m "fix: ..."
+git rebase --signoff main   # signs off commits you already made, then push with --force-with-lease
+```
+
+The `Sign-off (DCO)` check runs on each pull request. It is not a required check, but a maintainer
+will ask for the sign-off before landing a change. There is no separate agreement (CLA) to sign.
+Pull requests from Dependabot are exempt. This is the same rule as the
+[Slatebox app repository](https://github.com/Slatebox/slatebox/blob/main/CONTRIBUTING.md#sign-your-commits).
+
 ## Pull requests
 
 - Branch from the latest `main` and keep your branch rebased on it (no merge commits from `main`).
@@ -84,7 +101,7 @@ loosen a test to make it pass.
   of your pull request (from a fork, it is written to the job summary only). Fork pull requests from
   first-time contributors wait for a maintainer to approve the run.
 
-We aim to reply to a new pull request or issue within 5 business days. If you hear nothing after
+We aim to reply to a new pull request or issue within a week. If you hear nothing after
 that, a friendly ping on the pull request is welcome.
 
 ## How pull requests land
@@ -119,8 +136,8 @@ Everything in this repository is under the [MIT License](LICENSE).
 - `src/core` comes from the MIT-licensed part of Slatebox/slatebox, and contributions to it are made
   there, under that repository's terms.
 
-**No CLA, and no DCO sign-off is required**, the same as the
-[main Slatebox repository](https://github.com/Slatebox/slatebox/blob/main/CONTRIBUTING.md#licensing-of-contributions):
-the license grant above already covers contributions. You are welcome to sign off your commits
-(`git commit -s`). By opening a pull request you confirm that you have the right to submit the work
-under these terms.
+**DCO sign-off, no CLA.** Your `Signed-off-by` line ([Sign your commits](#sign-your-commits))
+certifies, under the Developer Certificate of Origin, that you have the right to submit the change
+under these terms, the same as in the
+[Slatebox app repository](https://github.com/Slatebox/slatebox/blob/main/CONTRIBUTING.md#licensing-of-contributions).
+There is no separate contributor license agreement.
