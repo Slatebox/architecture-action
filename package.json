@@ -1,0 +1,17 @@
+{
+  "name": "architecture-action",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A GitHub Action that comments an architecture diff (services, connections, data stores, ways in) as a Mermaid diagram on every pull request, with an optional review check.",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "esbuild src/index.mjs --bundle --platform=node --format=esm --target=node20 --legal-comments=inline --outfile=dist/index.mjs",
+    "test": "node --test test/",
+    "check-dist": "npm run build && git diff --exit-code -- dist/"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}

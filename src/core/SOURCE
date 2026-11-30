@@ -1,0 +1,3 @@
+Copied from https://github.com/Slatebox/slatebox at e9126a31e26fc8fbb21425c1afd275835da0b247
+(web/app/imports/api/common/architecture and mermaid/text.mjs), MIT.
+Refresh with scripts/sync-core.sh <checkout>, then npm run build.
