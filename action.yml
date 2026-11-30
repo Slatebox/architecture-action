@@ -1,69 +1,69 @@
 name: Slatebox Architecture Diff
-description: Comment a Mermaid diagram of what each pull request changes in your architecture, with an optional review check.
+description: 'Comment a Mermaid diagram of what each pull request changes in your architecture, with an optional review check.'
 author: Slatebox LLC
 branding:
   icon: layers
   color: blue
 inputs:
   github-token:
-    description: The token that reads the repository and writes the comment. The workflow token works.
+    description: 'The token that reads the repository and writes the comment. The workflow token works.'
     default: ${{ github.token }}
   comment-on:
-    description: When to comment. "changes" (only when the architecture changes, then kept current), "always", or "never" (job summary and outputs only).
+    description: 'When to comment. "changes" (only when the architecture changes, then kept current), "always", or "never" (job summary and outputs only).'
     default: changes
   review-check:
-    description: Set a "Slatebox architecture review" commit status that waits for a reviewer other than the author when the architecture changes. Needs "statuses: write".
+    description: 'Set a "Slatebox architecture review" commit status that waits for a reviewer other than the author when the architecture changes. Needs "statuses: write".'
     default: "false"
   include:
-    description: Only read paths matching these globs (one per line or comma separated).
+    description: 'Only read paths matching these globs (one per line or comma separated).'
     default: ""
   exclude:
-    description: Never read paths matching these globs (tests, vendored code and build output are already left out).
+    description: 'Never read paths matching these globs (tests, vendored code and build output are already left out).'
     default: ""
   grouping-depth:
-    description: Folder levels that make a module (1 to 4).
+    description: 'Folder levels that make a module (1 to 4).'
     default: "2"
   max-files:
-    description: Changed files read at the head commit (each is one API call). Past this, files count by path only.
+    description: 'Changed files read at the head commit (each is one API call). Past this, files count by path only.'
     default: "150"
   include-drafts:
-    description: Read draft pull requests too.
+    description: 'Read draft pull requests too.'
     default: "false"
   pull-request:
-    description: With workflow_dispatch, the pull request number to read.
+    description: 'With workflow_dispatch, the pull request number to read.'
     default: ""
   slatebox-token:
-    description: Optional. A Slatebox API token (sbx_...). With it, the diagram is also drawn on a live slate your team can edit, linked from the comment.
+    description: 'Optional. A Slatebox API token (sbx_...). With it, the diagram is also drawn on a live slate your team can edit, linked from the comment.'
     default: ""
   slatebox-url:
-    description: Your Slatebox address, for a self-hosted install.
+    description: 'Your Slatebox address, for a self-hosted install.'
     default: https://app.slatebox.com
   comment-author:
-    description: The login that writes the comment, when github-token is a person's token rather than the workflow token.
+    description: 'The login that writes the comment, when github-token is a person''s token rather than the workflow token.'
     default: ""
 outputs:
   changed:
     description: '"true" when the architecture changed.'
   fingerprint:
-    description: A hash of what changed. A review covers exactly this.
+    description: 'A hash of what changed. A review covers exactly this.'
   services-added:
-    description: Services, data stores, queues and ways in added.
+    description: 'Services, data stores, queues and ways in added.'
   services-removed:
-    description: Services, data stores, queues and ways in removed.
+    description: 'Services, data stores, queues and ways in removed.'
   services-changed:
-    description: Services whose kind, image or provider changed.
+    description: 'Services whose kind, image or provider changed.'
   connections-added:
-    description: Connections added between them.
+    description: 'Connections added between them.'
   connections-removed:
-    description: Connections removed.
+    description: 'Connections removed.'
   mermaid:
-    description: The diagram's Mermaid source.
+    description: 'The diagram''s Mermaid source.'
   comment-url:
-    description: The comment's address.
+    description: 'The comment''s address.'
   slate-url:
-    description: The live slate's address, with a Slatebox token.
+    description: 'The live slate''s address, with a Slatebox token.'
   review-state:
-    description: not-needed, needed or done, with review-check on.
+    description: 'not-needed, needed or done, with review-check on.'
 runs:
   using: node24
   main: dist/index.mjs
