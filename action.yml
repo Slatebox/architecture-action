@@ -9,7 +9,7 @@ inputs:
     description: 'The token that reads the repository and writes the comment. The workflow token works.'
     default: ${{ github.token }}
   comment-on:
-    description: 'When to comment. "changes" (only when the architecture changes, then kept current), "always", or "never" (job summary and outputs only).'
+    description: 'When to comment. "changes" (only when the architecture changes, then kept current), "always", or "never" (job summary and outputs only; not with review-check, which keeps its state in the comment).'
     default: changes
   review-check:
     description: 'Set a "Slatebox architecture review" commit status that waits for a reviewer other than the author when the architecture changes. Needs "statuses: write".'
@@ -38,6 +38,9 @@ inputs:
   slatebox-url:
     description: 'Your Slatebox address, for a self-hosted install.'
     default: https://app.slatebox.com
+  slate-on-forks:
+    description: 'Also draw the live slate for pull requests from forks (their names land on the token owner''s Slatebox account). Off by default.'
+    default: "false"
   comment-author:
     description: 'The login that writes the comment, when github-token is a person''s token rather than the workflow token.'
     default: ""

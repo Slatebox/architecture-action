@@ -2263,16 +2263,21 @@ function statusFor(review, { targetUrl } = {}) {
 // src/main.mjs
 var PULL_EVENTS = /* @__PURE__ */ new Set(["pull_request", "pull_request_target"]);
 var COMMENT_ON = /* @__PURE__ */ new Set(["changes", "always", "never"]);
+var WRITER_ASSOCIATIONS = /* @__PURE__ */ new Set(["OWNER", "MEMBER", "COLLABORATOR"]);
+var NEVER_WITH_REVIEW = "review-check keeps its state in the comment; use comment-on changes or always.";
+var fromWriter = (who) => WRITER_ASSOCIATIONS.has(`${who?.author_association ?? ""}`.toUpperCase());
 function pullOf(eventName, event, runner2) {
   if (PULL_EVENTS.has(eventName)) return { number: event.pull_request?.number, reviewOnly: false };
   if (eventName === "issue_comment") {
     if (!event.issue?.pull_request) return { skip: "The comment is on an issue, not a pull request." };
     if (!parseCommand(event.comment?.body)) return { skip: "The comment is not an /architecture command." };
-    return { number: event.issue.number, reviewOnly: true };
+    if (!fromWriter(event.comment)) return { skip: "The comment is from someone without write access to this repository: nothing to do." };
+    return { number: event.issue.number, reviewOnly: true, trigger: event.comment };
   }
   if (eventName === "pull_request_review") {
+    if (!fromWriter(event.review)) return { skip: "The review is from someone without write access to this repository: nothing to do." };
     if (!parseCommand(event.review?.body)) return { number: event.pull_request?.number, reviewOnly: true, quiet: true };
-    return { number: event.pull_request?.number, reviewOnly: true };
+    return { number: event.pull_request?.number, reviewOnly: true, trigger: event.review };
   }
   if (eventName === "workflow_dispatch") {
     const n = Number(runner2.input("pull-request"));
@@ -2293,6 +2298,8 @@ async function main({ runner: runner2, env = process.env, github, slatebox = nul
   const commentOn = runner2.input("comment-on", "changes");
   if (!COMMENT_ON.has(commentOn)) throw new Error(`comment-on must be changes, always or never, not "${commentOn}".`);
   const reviewOn = runner2.bool("review-check", false);
+  if (reviewOn && commentOn === "never") throw new Error(NEVER_WITH_REVIEW);
+  const slateOnForks = runner2.bool("slate-on-forks", false);
   const config = {
     include: runner2.list("include"),
     exclude: runner2.list("exclude"),
@@ -2307,7 +2314,7 @@ async function main({ runner: runner2, env = process.env, github, slatebox = nul
   }
   const comments = await github.comments(repo, pr.number);
   const trusted = runner2.input("comment-author", "");
-  const ours = findComment(comments.filter((c) => c.user?.type === "Bot" || trusted && c.user?.login === trusted));
+  const ours = findComment(comments.filter((c) => c.user?.login === "github-actions[bot]" || trusted && c.user?.login === trusted));
   const kept = ours ? readMarker(ours.body) : null;
   const permissions = /* @__PURE__ */ new Map();
   const permissionOf = async (login) => {
@@ -2321,7 +2328,10 @@ async function main({ runner: runner2, env = process.env, github, slatebox = nul
       ...comments.filter((c) => c.id !== ours?.id).map((c) => ({ id: c.id, login: c.user?.login ?? "", type: c.user?.type, body: c.body, at: c.created_at, url: c.html_url })),
       ...reviews.map((r) => ({ id: r.id, login: r.user?.login ?? "", type: r.user?.type, body: r.body, at: r.submitted_at, url: r.html_url }))
     ];
-    return reviewState({ changed: changed2, entries, author: pr.user?.login ?? "", since: since2, permissionOf });
+    const state2 = await reviewState({ changed: changed2, entries, author: pr.user?.login ?? "", since: since2, permissionOf });
+    const early = target.trigger && !kept && parseCommand(target.trigger.body) && state2.state !== "done";
+    if (early) state2.refused = [{ login: target.trigger.user?.login ?? "", why: "it came before the diagram was posted: sign off again now", url: target.trigger.html_url }, ...state2.refused.filter((r) => r.url !== target.trigger.html_url)];
+    return state2;
   }
   async function writeStatus(review2, url) {
     if (!reviewOn || !review2) return;
@@ -2360,7 +2370,9 @@ async function main({ runner: runner2, env = process.env, github, slatebox = nul
   let slate = kept?.shareId ? { shareId: kept.shareId, url: kept.slateUrl } : null;
   let slateMermaid = kept?.slateMermaid ?? null;
   let slateError = null;
-  if (slatebox && (changed || slate)) {
+  const fromFork = Boolean(pr.head?.repo?.full_name && pr.base?.repo?.full_name && pr.head.repo.full_name !== pr.base.repo.full_name);
+  if (slatebox && fromFork && !slateOnForks) runner2.info("A pull request from a fork: the live slate is not drawn (set slate-on-forks to draw it).");
+  if (slatebox && (!fromFork || slateOnForks) && (changed || slate)) {
     const mermaid = changed ? !diff.system.empty ? systemMermaid(diff.system).text : impactMermaid(diff.modules).text : 'flowchart LR\n  none["No architecture change"]';
     if (mermaid !== slateMermaid || !slate) {
       try {

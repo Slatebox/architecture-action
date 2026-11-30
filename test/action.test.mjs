@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import { Readable } from 'node:stream'
 import { createGitHub } from '../src/github.mjs'
 import { createSlatebox } from '../src/slatebox.mjs'
-import { main, pullOf } from '../src/main.mjs'
+import { main, pullOf, NEVER_WITH_REVIEW } from '../src/main.mjs'
 import { readMarker } from '../src/comment.mjs'
 import { parseCommand, reviewState } from '../src/review.mjs'
 import { readTarball } from '../src/tar.mjs'
@@ -47,8 +47,11 @@ function world({ head = withChanges({ ...PR_REFUNDS, 'docker-compose.yml': WITH_
 }
 const env = (eventName = 'pull_request') => ({ GITHUB_REPOSITORY: REPO, GITHUB_EVENT_NAME: eventName, GITHUB_EVENT_PATH: '/event.json' })
 const pullEvent = (w) => () => ({ pull_request: { number: w.pull.number } })
-const commentBy = (w, login, body, at = '2026-12-01T00:00:00Z', type = 'User') => {
-  const c = { id: w.gh.state.nextId++, body, user: { login, type }, created_at: at, html_url: `https://github.com/${REPO}/pull/7#issuecomment-${w.gh.state.nextId}` }
+// What GitHub says of each commenter in the event (author_association): writers are OWNER,
+// MEMBER or COLLABORATOR; anyone else on github.com is NONE (or CONTRIBUTOR).
+const ASSOCIATION = { 'rev-ada': 'COLLABORATOR', 'author-bo': 'OWNER', outsider: 'NONE', 'helper[bot]': 'NONE' }
+const commentBy = (w, login, body, at = '2026-12-01T00:00:00Z', type = 'User', association = ASSOCIATION[login] ?? 'NONE') => {
+  const c = { id: w.gh.state.nextId++, body, user: { login, type }, author_association: association, created_at: at, html_url: `https://github.com/${REPO}/pull/7#issuecomment-${w.gh.state.nextId}` }
   w.gh.state.comments.push(c)
   return c
 }
@@ -116,13 +119,16 @@ test('review check: waits for a reviewer other than the author with write access
   assert.match(w.gh.state.comments[0].body, /\*\*Architecture review:\*\* needed/)
 
   // The author, a reader and a bot do not count; a no-change with no reason does not either.
+  // Someone GitHub does not name a writer (the outsider, the bot) does not even start a run.
   const tarballs = w.gh.state.tarballs
+  const ran = []
   for (const [login, body, type] of [['author-bo', '/architecture reviewed'], ['outsider', '/architecture reviewed'], ['helper[bot]', '/architecture reviewed', 'Bot'], ['rev-ada', '/architecture no-change ok']]) {
     const c = commentBy(w, login, body, '2026-12-01T00:00:00Z', type)
-    await main({ runner: runnerOf({ 'review-check': true }), env: env('issue_comment'), github: w.github, readEvent: () => ({ issue: { number: 7, pull_request: {} }, comment: c }) })
+    ran.push(await main({ runner: runnerOf({ 'review-check': true }), env: env('issue_comment'), github: w.github, readEvent: () => ({ issue: { number: 7, pull_request: {} }, comment: c }) }))
   }
   assert.equal(w.gh.state.tarballs, tarballs, 'a comment only reads the review again')
-  assert.deepEqual(w.gh.state.statuses.map((s) => s.state), ['pending', 'pending', 'pending', 'pending', 'pending'])
+  assert.deepEqual(ran.map((r) => Boolean(r.skipped)), [false, true, true, false])
+  assert.deepEqual(w.gh.state.statuses.map((s) => s.state), ['pending', 'pending', 'pending'])
   const body = w.gh.state.comments[0].body
   assert.match(body, /Not counted \(the author cannot review their own pull request\)/)
   assert.match(body, /Not counted \(no-change needs a reason\)/)
@@ -162,6 +168,28 @@ test('a read-only token (a pull request from a fork): warnings, the job summary,
   assert.ok(runner.logs.some(([k, s]) => k === 'warning' && /comment was not written/.test(s)))
   assert.ok(runner.logs.some(([k, s]) => k === 'warning' && /statuses: write/.test(s)))
   assert.match(runner.summaryText, /flowchart LR/)
+})
+
+test('a marker comment from another app\'s bot is never trusted: only github-actions[bot] (or comment-author)', async () => {
+  const w = world()
+  const forged = Buffer.from(JSON.stringify({ fingerprint: 'x', since: '2026-01-01T00:00:00Z', changed: false, headSha: HEAD, shareId: 'evil' })).toString('base64')
+  commentBy(w, 'other-app[bot]', `<!-- slatebox-architecture-action:v1:${forged} -->\nAll clear`, '2026-11-30T00:00:00Z', 'Bot')
+  const c = commentBy(w, 'rev-ada', '/architecture reviewed', '2026-12-01T00:00:00Z')
+  const runner = runnerOf({ 'review-check': true })
+  await main({ runner, env: env('issue_comment'), github: w.github, readEvent: () => ({ issue: { number: 7, pull_request: {} }, comment: c }), now: () => Date.parse('2026-11-30T12:00:00Z') })
+  // The forged changed:false was not taken (it would pass as "No architecture change."): the diff
+  // was read, our own comment posted, and the review is the writer's real sign-off.
+  const ours = w.gh.state.comments.filter((x) => x.user.login === 'github-actions[bot]')
+  assert.equal(ours.length, 1)
+  assert.equal(readMarker(ours[0].body).changed, true)
+  assert.notEqual(readMarker(ours[0].body).shareId, 'evil')
+  assert.equal(w.gh.state.tarballs, 1, 'the diff was read')
+  assert.deepEqual([w.gh.state.statuses.at(-1).state, w.gh.state.statuses.at(-1).description], ['success', 'Diagram reviewed, by rev-ada.'])
+  // comment-author names the one other login trusted (a person's token writes the comment).
+  const v = world()
+  const mine = commentBy(v, 'deploy-bot-user', `<!-- slatebox-architecture-action:v1:${forged} -->\nhi`, '2026-11-30T00:00:00Z')
+  await main({ runner: runnerOf({ 'comment-author': 'deploy-bot-user' }), env: env(), github: v.github, readEvent: pullEvent(v) })
+  assert.ok(v.gh.state.calls.some((call) => call === `PATCH /repos/${REPO}/issues/comments/${mine.id}`), 'the named login\'s comment is edited in place')
 })
 
 test('a comment that only looks like ours (from a person) is never trusted', async () => {
@@ -212,7 +240,10 @@ test('events: what each one asks for', () => {
   assert.deepEqual(pullOf('pull_request_target', { pull_request: { number: 3 } }, r), { number: 3, reviewOnly: false })
   assert.ok(pullOf('issue_comment', { issue: { number: 3 }, comment: { body: '/architecture reviewed' } }, r).skip, 'an issue, not a pull request')
   assert.ok(pullOf('issue_comment', { issue: { number: 3, pull_request: {} }, comment: { body: 'lgtm' } }, r).skip)
-  assert.deepEqual(pullOf('issue_comment', { issue: { number: 3, pull_request: {} }, comment: { body: '/architecture reviewed' } }, r), { number: 3, reviewOnly: true })
+  assert.ok(pullOf('issue_comment', { issue: { number: 3, pull_request: {} }, comment: { body: '/architecture reviewed' } }, r).skip, 'no author_association: not a writer')
+  assert.ok(pullOf('issue_comment', { issue: { number: 3, pull_request: {} }, comment: { body: '/architecture reviewed', author_association: 'CONTRIBUTOR' } }, r).skip)
+  const writer = { body: '/architecture reviewed', author_association: 'MEMBER' }
+  assert.deepEqual(pullOf('issue_comment', { issue: { number: 3, pull_request: {} }, comment: writer }, r), { number: 3, reviewOnly: true, trigger: writer })
   assert.deepEqual(pullOf('workflow_dispatch', {}, r), { number: 12, reviewOnly: false })
   assert.ok(pullOf('push', {}, r).skip)
 })
@@ -228,4 +259,58 @@ test('commands: the first line only, either verdict, a note kept', async () => {
   const old = { login: 'rev', body: '/architecture reviewed', at: '2026-11-01T00:00:00Z', url: 'u' }
   assert.equal((await reviewState({ changed: true, entries: [old], author: 'a', since: '2026-11-02T00:00:00Z', permissionOf: perm })).state, 'needed', 'a review from before the diff changed')
   assert.equal((await reviewState({ changed: true, entries: [old], author: 'REV', since: null, permissionOf: perm })).state, 'needed', 'logins compare without case')
+})
+
+test('a fork pull request: an outsider\'s /architecture reviewed makes no comment, no status and no Slatebox call', async () => {
+  const w = world()
+  w.pull.head = { ...w.pull.head, repo: { full_name: 'stranger/platform' } }
+  w.pull.base = { ...w.pull.base, repo: { full_name: REPO } }
+  const calls = []
+  const slatebox = createSlatebox({ token: 'sbx_ab_secret', fetchImpl: async (url, init) => { calls.push(url); return new Response(JSON.stringify({ ok: true, shareId: 'sh_1', url: 'https://app.slatebox.com/canvas/sh_1' }), { status: 201 }) } })
+  const c = commentBy(w, 'outsider', '/architecture reviewed', '2026-12-01T00:00:00Z', 'User', 'NONE')
+  const out = await main({ runner: runnerOf({ 'review-check': true }), env: env('issue_comment'), github: w.github, slatebox, readEvent: () => ({ issue: { number: 7, pull_request: {} }, comment: c }) })
+  assert.ok(out.skipped)
+  assert.equal(w.gh.state.comments.length, 1, 'only the outsider\'s own comment')
+  assert.deepEqual(w.gh.state.statuses, [])
+  assert.equal(calls.length, 0)
+  assert.ok(!w.gh.state.calls.some((call) => call.includes('/tarball/')), 'nothing of the fork is read')
+  // a review from an outsider: the same
+  const review = await main({ runner: runnerOf({ 'review-check': true }), env: env('pull_request_review'), github: w.github, slatebox, readEvent: () => ({ pull_request: { number: 7 }, review: { body: '/architecture reviewed', user: { login: 'outsider' }, author_association: 'CONTRIBUTOR' } }) })
+  assert.ok(review.skipped)
+  // a writer's run on the fork pull request comments, but draws no slate unless slate-on-forks is set
+  const ok = commentBy(w, 'rev-ada', '/architecture reviewed', '2026-12-01T01:00:00Z')
+  const runner = runnerOf({ 'review-check': true })
+  await main({ runner, env: env('issue_comment'), github: w.github, slatebox, readEvent: () => ({ issue: { number: 7, pull_request: {} }, comment: ok }) })
+  assert.equal(calls.length, 0)
+  assert.ok(runner.logs.some(([, line]) => /from a fork: the live slate is not drawn/.test(line)))
+  await main({ runner: runnerOf({ 'review-check': true, 'slate-on-forks': true }), env: env(), github: w.github, slatebox, readEvent: pullEvent(w) })
+  assert.equal(calls.length, 1, 'slate-on-forks draws it')
+})
+
+test('review-check with comment-on never is refused: the check keeps its state in the comment', async () => {
+  const w = world()
+  await assert.rejects(main({ runner: runnerOf({ 'review-check': true, 'comment-on': 'never' }), env: env(), github: w.github, readEvent: pullEvent(w) }), { message: NEVER_WITH_REVIEW })
+  assert.deepEqual([w.gh.state.comments.length, w.gh.state.statuses.length], [0, 0])
+  assert.match(NEVER_WITH_REVIEW, /comment-on changes or always/)
+})
+
+test('a sign-off before the diagram was posted (a fork\'s first run could not comment): not counted, said so, and the next one counts', async () => {
+  const w = world()
+  // The pull_request run had a read-only token: no comment, no status.
+  const ro = world({ readOnly: true })
+  await main({ runner: runnerOf({ 'review-check': true }), env: env(), github: ro.github, readEvent: pullEvent(ro) })
+  assert.equal(ro.gh.state.comments.length, 0)
+  // The writer's sign-off (issue_comment, a write token): the diagram is posted with a line saying it must be made again.
+  const early = commentBy(w, 'rev-ada', '/architecture reviewed', '2026-12-01T00:00:00Z')
+  const runner = runnerOf({ 'review-check': true })
+  await main({ runner, env: env('issue_comment'), github: w.github, readEvent: () => ({ issue: { number: 7, pull_request: {} }, comment: early }), now: () => Date.parse('2026-12-01T00:05:00Z') })
+  const ours = w.gh.state.comments.find((c) => c.user.login === 'github-actions[bot]')
+  assert.ok(ours, 'the diagram is posted')
+  assert.match(ours.body, /Not counted \(it came before the diagram was posted: sign off again now\)/)
+  assert.equal(w.gh.state.statuses.at(-1).state, 'pending')
+  assert.equal(runner.outputs['review-state'], 'needed')
+  // Signed off again after the diagram: done.
+  const again = commentBy(w, 'rev-ada', '/architecture reviewed looked again', '2026-12-01T01:00:00Z')
+  await main({ runner: runnerOf({ 'review-check': true }), env: env('issue_comment'), github: w.github, readEvent: () => ({ issue: { number: 7, pull_request: {} }, comment: again }) })
+  assert.equal(w.gh.state.statuses.at(-1).state, 'success')
 })

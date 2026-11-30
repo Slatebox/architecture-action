@@ -2,6 +2,12 @@
 // push), the job summary and outputs; with a Slatebox token, a live slate; with review-check on,
 // a commit status that needs a reviewer other than the author. On a comment or a review, only
 // the review is read again (unless the pull request moved on since the last diff).
+//
+// A comment or review event runs in the base repository with its write token and secrets, so it
+// runs only for someone GitHub says can write there (author_association OWNER, MEMBER or
+// COLLABORATOR): anyone else's /architecture comment does nothing. The live slate is never drawn
+// for a pull request from a fork unless slate-on-forks is set (its names would land on the token
+// owner's account).
 import { readFileSync } from 'node:fs'
 import { architectureChanged, fingerprint, pullDiff } from './diff.mjs'
 import { findComment, readMarker, renderComment, renderNoChange, replaceReview } from './comment.mjs'
@@ -10,6 +16,10 @@ import { impactMermaid, systemMermaid } from './core/architecture/impact.mjs'
 
 const PULL_EVENTS = new Set(['pull_request', 'pull_request_target'])
 const COMMENT_ON = new Set(['changes', 'always', 'never'])
+// GitHub's word for someone who may write to the repository (only writers can sign off anyway).
+export const WRITER_ASSOCIATIONS = new Set(['OWNER', 'MEMBER', 'COLLABORATOR'])
+export const NEVER_WITH_REVIEW = 'review-check keeps its state in the comment; use comment-on changes or always.'
+const fromWriter = (who) => WRITER_ASSOCIATIONS.has(`${who?.author_association ?? ''}`.toUpperCase())
 
 /** The pull request an event is about, or { skip } saying why there is nothing to do. */
 export function pullOf(eventName, event, runner) {
@@ -17,11 +27,13 @@ export function pullOf(eventName, event, runner) {
   if (eventName === 'issue_comment') {
     if (!event.issue?.pull_request) return { skip: 'The comment is on an issue, not a pull request.' }
     if (!parseCommand(event.comment?.body)) return { skip: 'The comment is not an /architecture command.' }
-    return { number: event.issue.number, reviewOnly: true }
+    if (!fromWriter(event.comment)) return { skip: 'The comment is from someone without write access to this repository: nothing to do.' }
+    return { number: event.issue.number, reviewOnly: true, trigger: event.comment }
   }
   if (eventName === 'pull_request_review') {
+    if (!fromWriter(event.review)) return { skip: 'The review is from someone without write access to this repository: nothing to do.' }
     if (!parseCommand(event.review?.body)) return { number: event.pull_request?.number, reviewOnly: true, quiet: true }
-    return { number: event.pull_request?.number, reviewOnly: true }
+    return { number: event.pull_request?.number, reviewOnly: true, trigger: event.review }
   }
   if (eventName === 'workflow_dispatch') {
     const n = Number(runner.input('pull-request'))
@@ -44,6 +56,8 @@ export async function main({ runner, env = process.env, github, slatebox = null,
   const commentOn = runner.input('comment-on', 'changes')
   if (!COMMENT_ON.has(commentOn)) throw new Error(`comment-on must be changes, always or never, not "${commentOn}".`)
   const reviewOn = runner.bool('review-check', false)
+  if (reviewOn && commentOn === 'never') throw new Error(NEVER_WITH_REVIEW)
+  const slateOnForks = runner.bool('slate-on-forks', false)
   const config = {
     include: runner.list('include'),
     exclude: runner.list('exclude'),
@@ -59,7 +73,9 @@ export async function main({ runner, env = process.env, github, slatebox = null,
   }
   const comments = await github.comments(repo, pr.number)
   const trusted = runner.input('comment-author', '')
-  const ours = findComment(comments.filter((c) => c.user?.type === 'Bot' || (trusted && c.user?.login === trusted)))
+  // Our comment: only from the workflow's own bot, or the login comment-author names (another
+  // app's bot could carry a forged marker).
+  const ours = findComment(comments.filter((c) => c.user?.login === 'github-actions[bot]' || (trusted && c.user?.login === trusted)))
   const kept = ours ? readMarker(ours.body) : null
 
   // Who signed off, read from the comments and reviews (never our own comment).
@@ -75,7 +91,12 @@ export async function main({ runner, env = process.env, github, slatebox = null,
       ...comments.filter((c) => c.id !== ours?.id).map((c) => ({ id: c.id, login: c.user?.login ?? '', type: c.user?.type, body: c.body, at: c.created_at, url: c.html_url })),
       ...reviews.map((r) => ({ id: r.id, login: r.user?.login ?? '', type: r.user?.type, body: r.body, at: r.submitted_at, url: r.html_url })),
     ]
-    return reviewState({ changed, entries, author: pr.user?.login ?? '', since, permissionOf })
+    const state = await reviewState({ changed, entries, author: pr.user?.login ?? '', since, permissionOf })
+    // A sign-off that came before the diagram was posted (no comment yet: a fork's first run, or a
+    // comment that could not be written) is not counted, and says so, so it is made again.
+    const early = target.trigger && !kept && parseCommand(target.trigger.body) && state.state !== 'done'
+    if (early) state.refused = [{ login: target.trigger.user?.login ?? '', why: 'it came before the diagram was posted: sign off again now', url: target.trigger.html_url }, ...state.refused.filter((r) => r.url !== target.trigger.html_url)]
+    return state
   }
   async function writeStatus(review, url) {
     if (!reviewOn || !review) return
@@ -120,7 +141,9 @@ export async function main({ runner, env = process.env, github, slatebox = null,
   let slate = kept?.shareId ? { shareId: kept.shareId, url: kept.slateUrl } : null
   let slateMermaid = kept?.slateMermaid ?? null
   let slateError = null
-  if (slatebox && (changed || slate)) {
+  const fromFork = Boolean(pr.head?.repo?.full_name && pr.base?.repo?.full_name && pr.head.repo.full_name !== pr.base.repo.full_name)
+  if (slatebox && fromFork && !slateOnForks) runner.info('A pull request from a fork: the live slate is not drawn (set slate-on-forks to draw it).')
+  if (slatebox && (!fromFork || slateOnForks) && (changed || slate)) {
     const mermaid = changed ? (!diff.system.empty ? systemMermaid(diff.system).text : impactMermaid(diff.modules).text) : 'flowchart LR\n  none["No architecture change"]'
     if (mermaid !== slateMermaid || !slate) {
       try {

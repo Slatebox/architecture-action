@@ -10,7 +10,7 @@ A GitHub Action that shows what each pull request changes in your architecture. 
 
 The comment is edited in place on every push, so there is only ever one. When nothing in the architecture changes, it stays quiet.
 
-It can also add a review check: when the architecture changes, a reviewer other than the author signs off that the diagram was reviewed, or says why no change is needed. That gives you a dated record of every architecture change and who reviewed it.
+It can also add a review check: when the architecture changes, a reviewer other than the author signs off that the diagram was reviewed, or says why no change is needed. That gives you a dated sign-off on the pull request (see [What this check proves](#what-this-check-proves)).
 
 Free and open source (MIT). No account needed.
 
@@ -71,11 +71,31 @@ When a pull request changes the architecture, the commit status **Slatebox archi
 
 The sign-off counts only when:
 
-- it comes from someone with write access who is not the pull request's author, and not a bot;
+- it comes from someone with write access who is not the pull request's author, and not a bot (a comment or review from anyone GitHub does not name a writer, `OWNER`, `MEMBER` or `COLLABORATOR`, does not even start a run);
 - `no-change` gives a reason;
 - it came after the diff last changed. A push that changes the architecture again needs a new sign-off. A push that leaves it the same keeps it.
+- it came after the diagram was posted. A sign-off made before the action could comment (a fork's first run, or a comment that could not be written) is listed as not counted, and is made again.
 
-To make it required, add **Slatebox architecture review** as a required status check in your branch protection rules. Pull requests with no architecture change pass on their own.
+The review check keeps its state in the comment, so it needs `comment-on` set to `changes` or `always`.
+
+You can add **Slatebox architecture review** as a required status check in your branch protection rules. Read [What this check proves](#what-this-check-proves) first. Pull requests with no architecture change pass on their own.
+
+## What this check proves
+
+The review check records sign-offs. It does not stop someone with write access who wants to get around it:
+
+- The status is a plain commit status, known only by its name. Anyone with write access, the pull request's author too, can set **Slatebox architecture review** to success themselves through the API.
+- On a pull request from a branch of the same repository, its author can change the workflow in that branch, or add one that sets the same status.
+- The record is the bot's comment, which repository admins can edit.
+
+To make it harder to get around:
+
+- Run it on `pull_request_target`, so the workflow comes from the base branch, not the pull request.
+- Protect `.github/workflows/` with a `CODEOWNERS` entry, and turn on **Require review from Code Owners** in your branch protection rules.
+- Limit who has write access.
+
+It is not a signed attestation. A sign-off here is a dated sign-off on the pull request. For a signed record of a diagram, a person opens the live slate in Slatebox and chooses **Mark as reviewed** (free on every plan): Slatebox keeps who signed it off, when, their note and the SHA-256 of the version, with a public check page. The action does not make signed versions itself: a signed version is a person's review in Slatebox, and an API token cannot make one.
+
 
 ### With a live slate
 
@@ -111,8 +131,8 @@ Terraform is read at the resource level. Networks, security groups, IAM and encr
 | Input | Default | What it does |
 |---|---|---|
 | `github-token` | `${{ github.token }}` | Reads the repository and writes the comment. |
-| `comment-on` | `changes` | `changes`: comment only when the architecture changes, then keep it current. `always`: comment on every pull request. `never`: job summary and outputs only. |
-| `review-check` | `false` | Set the **Slatebox architecture review** status. Needs `statuses: write`. |
+| `comment-on` | `changes` | `changes`: comment only when the architecture changes, then keep it current. `always`: comment on every pull request. `never`: job summary and outputs only. Not with `review-check`: review-check keeps its state in the comment; use comment-on changes or always. |
+| `review-check` | `false` | Set the **Slatebox architecture review** status. Needs `statuses: write` and a comment (`comment-on` `changes` or `always`). |
 | `include` | | Only read paths matching these globs (one per line, or comma separated). |
 | `exclude` | | Never read paths matching these globs. |
 | `grouping-depth` | `2` | Folder levels that make a module (1 to 4). |
@@ -121,6 +141,7 @@ Terraform is read at the resource level. Networks, security groups, IAM and encr
 | `pull-request` | | With `workflow_dispatch`, the pull request to read. |
 | `slatebox-token` | | A Slatebox API token, for the live slate. |
 | `slatebox-url` | `https://app.slatebox.com` | Your Slatebox address, for a self-hosted install. |
+| `slate-on-forks` | `false` | Also draw the live slate for pull requests from forks. Off by default: their names would land on the token owner's Slatebox account. |
 | `comment-author` | | The login that writes the comment, when `github-token` is a person's token. |
 
 ## Outputs
@@ -138,9 +159,13 @@ Terraform is read at the resource level. Networks, security groups, IAM and encr
 
 ## Pull requests from forks
 
-On `pull_request`, GitHub gives a pull request from a fork a read-only token, so the action cannot comment. It still writes the diagram to the job summary.
+On `pull_request`, GitHub gives a pull request from a fork a read-only token, so that run cannot comment. It still writes the diagram to the job summary.
 
-To comment on fork pull requests too, run it on `pull_request_target`. That is safe here: the action reads files through the API and never checks out or runs the pull request's code. Do not add a checkout step of the pull request's head to the same job.
+The `issue_comment` and `pull_request_review` events run in your repository with a write token and its secrets. So the action acts on a comment or review only from someone GitHub names a writer (`OWNER`, `MEMBER` or `COLLABORATOR`). Anyone else's `/architecture` comment does nothing. When a writer signs off on a fork pull request, that run posts the diagram, and the sign-off is listed as not counted because it came before the diagram: they sign off again.
+
+The live slate is not drawn for a pull request from a fork, unless you set `slate-on-forks: true`.
+
+To comment on fork pull requests from the first push, run it on `pull_request_target`. That is safe here: the action reads files through the API and never checks out or runs the pull request's code. Do not add a checkout step of the pull request's head to the same job.
 
 ## How it works
 
