@@ -12,6 +12,6 @@
     "check-dist": "npm run build && git diff --exit-code -- dist/"
   },
   "devDependencies": {
-    "esbuild": "0.25.12"
+    "esbuild": "0.28.2"
   }
 }
