@@ -95,9 +95,9 @@ The review check records sign-offs. It does not stop someone with write access w
 
 To make it harder to get around:
 
-- Run it on `pull_request_target`, so the workflow comes from the base branch, not the pull request.
 - Protect `.github/workflows/` with a `CODEOWNERS` entry, and turn on **Require review from Code Owners** in your branch protection rules.
 - Limit who has write access.
+- Run it on `pull_request_target` instead of `pull_request`, so the workflow comes from the default branch, not the pull request. In a public repository GitHub blocks that event until a policy allows it: see [Comment on fork pull requests from the first push](#comment-on-fork-pull-requests-from-the-first-push).
 
 It is not a signed attestation. A sign-off here is a dated sign-off on the pull request. For a signed record of a diagram, a person opens the live slate in Slatebox and chooses **Mark as reviewed** (free for everyone): Slatebox keeps who signed it off, when, their note and the SHA-256 of the version, with a public check page. The action does not make signed versions itself: a signed version is a person's review in Slatebox, and an API token cannot make one.
 
@@ -107,6 +107,19 @@ It is not a signed attestation. A sign-off here is a dated sign-off on the pull 
 With a [Slatebox](https://slatebox.com) API token, the diagram is also drawn on a slate your team can edit together. The comment links to it, and later pushes update the same slate. Notes people add there stay.
 
 ```yaml
+name: Architecture diff
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  diff:
+    runs-on: ubuntu-latest
+    steps:
       - uses: Slatebox/architecture-action@v1
         with:
           slatebox-token: ${{ secrets.SLATEBOX_TOKEN }}
@@ -164,13 +177,24 @@ Terraform is read at the resource level. Networks, security groups, IAM and encr
 
 ## Pull requests from forks
 
-On `pull_request`, GitHub gives a pull request from a fork a read-only token, so that run cannot comment. It still writes the diagram to the job summary.
+Run the action on `pull_request`, as in the examples above. That works in every repository, with nothing to set up. For a pull request from a fork, GitHub gives that run a read-only token and none of your secrets, so you lose three things there:
 
-The `issue_comment` and `pull_request_review` events run in your repository with a write token and its secrets. So the action acts on a comment or review only from someone GitHub names a writer (`OWNER`, `MEMBER` or `COLLABORATOR`). Anyone else's `/architecture` comment does nothing. When a writer signs off on a fork pull request, that run posts the diagram, and the sign-off is listed as not counted because it came before the diagram: they sign off again.
+- **The comment.** The diagram is in the job summary instead.
+- **The review status.** With `review-check`, that run cannot set **Slatebox architecture review**, even when nothing in the architecture changed. If you require the status, a sign-off comment sets it, as described next.
+- **The live slate.** It is not drawn.
 
-The live slate is not drawn for a pull request from a fork, unless you set `slate-on-forks: true`.
+With the review check, a writer signs off on a fork pull request with a comment, not with a review: GitHub gives a review on a fork pull request the same read-only token. The first `/architecture` comment posts the diagram. When the architecture changed, that sign-off is listed as not counted because it came before the diagram, and the writer signs off again.
 
-To comment on fork pull requests from the first push, run it on `pull_request_target`. That is safe here: the action reads files through the API and never checks out or runs the pull request's code. Do not add a checkout step of the pull request's head to the same job.
+The `issue_comment` event runs in your repository with a write token and its secrets. So the action acts on a comment or review only from someone GitHub names a writer (`OWNER`, `MEMBER` or `COLLABORATOR`). Anyone else's `/architecture` comment does nothing. Such a run draws the live slate for a fork pull request only if you set `slate-on-forks: true`.
+
+### Comment on fork pull requests from the first push
+
+For that, the workflow has to run on `pull_request_target` instead of `pull_request`. Since December 2, 2026, GitHub [blocks this event by default](https://github.blog/changelog/2026-11-02-pull_request_target-blocked-by-default-december-2) in public repositories, and the run fails before it starts. Private and internal repositories are not affected.
+
+1. Allow the event first. In the repository or organization, open **Settings › Actions › Policies** and create a policy for this workflow file whose event rule allows `pull_request_target`. The rule is a list of the events that may run, so with the review check also allow `issue_comment` and `pull_request_review`. GitHub's guide: [Governing execution of GitHub Actions workflows](https://docs.github.com/en/actions/how-tos/administer/control-workflow-execution).
+2. In the workflow on your default branch, change `pull_request:` to `pull_request_target:` and keep the rest.
+
+The event gives the run a write token and your secrets. This action reads files through the API and never checks out or runs the pull request's code. Do not add a step to the same job that checks out the pull request's head. Read GitHub's [Securely using pull_request_target](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target) before you allow it.
 
 ## How it works
 
