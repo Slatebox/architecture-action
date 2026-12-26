@@ -111,8 +111,9 @@ test('no architecture change: no comment, and the review check passes', async ()
 })
 
 test('review check: waits for a reviewer other than the author with write access, after the diff last changed', async () => {
+  const now = () => Date.parse('2026-11-30T12:00:00Z') // before the sign-offs below, whatever day the test runs
   const w = world()
-  await main({ runner: runnerOf({ 'review-check': true }), env: env(), github: w.github, readEvent: pullEvent(w) })
+  await main({ now, runner: runnerOf({ 'review-check': true }), env: env(), github: w.github, readEvent: pullEvent(w) })
   assert.deepEqual(w.gh.state.statuses.map((s) => s.state), ['pending'])
   assert.equal(w.gh.state.statuses[0].context, 'Slatebox architecture review')
   assert.equal(w.gh.state.statuses[0].sha, HEAD)
@@ -124,7 +125,7 @@ test('review check: waits for a reviewer other than the author with write access
   const ran = []
   for (const [login, body, type] of [['author-bo', '/architecture reviewed'], ['outsider', '/architecture reviewed'], ['helper[bot]', '/architecture reviewed', 'Bot'], ['rev-ada', '/architecture no-change ok']]) {
     const c = commentBy(w, login, body, '2026-12-01T00:00:00Z', type)
-    ran.push(await main({ runner: runnerOf({ 'review-check': true }), env: env('issue_comment'), github: w.github, readEvent: () => ({ issue: { number: 7, pull_request: {} }, comment: c }) }))
+    ran.push(await main({ now, runner: runnerOf({ 'review-check': true }), env: env('issue_comment'), github: w.github, readEvent: () => ({ issue: { number: 7, pull_request: {} }, comment: c }) }))
   }
   assert.equal(w.gh.state.tarballs, tarballs, 'a comment only reads the review again')
   assert.deepEqual(ran.map((r) => Boolean(r.skipped)), [false, true, true, false])
@@ -136,7 +137,7 @@ test('review check: waits for a reviewer other than the author with write access
   // A writer who is not the author: done.
   const ok = commentBy(w, 'rev-ada', '/architecture no-change the cache is internal and the diagram already shows the API', '2026-12-01T01:00:00Z')
   const runner = runnerOf({ 'review-check': true })
-  await main({ runner, env: env('issue_comment'), github: w.github, readEvent: () => ({ issue: { number: 7, pull_request: {} }, comment: ok }) })
+  await main({ now, runner, env: env('issue_comment'), github: w.github, readEvent: () => ({ issue: { number: 7, pull_request: {} }, comment: ok }) })
   const last = w.gh.state.statuses.at(-1)
   assert.equal(last.state, 'success')
   assert.equal(last.description, 'No diagram change needed, by rev-ada.')
