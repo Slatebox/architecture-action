@@ -7,6 +7,13 @@ All notable changes to this action are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- README and SECURITY: GitHub blocks `pull_request_target` in public repositories by default, so they
+  lead with `pull_request`, say what it cannot do for a pull request from a fork, and say which
+  policy allows the other event. On a fork pull request a sign-off is made with a comment, not a
+  review. Every example is a whole workflow file.
+
 ## [1.0.1] - 2026-11-30
 
 ### Security

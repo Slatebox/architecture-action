@@ -38,9 +38,13 @@ repository's releases so you pick up fixes.
 
 ## Using the action safely
 
-- `pull_request_target` is safe with this action only because it reads files through the API and
-  never checks out or runs the pull request's code. Do not add a checkout of the pull request's
-  head to the same job. See [Pull requests from forks](README.md#pull-requests-from-forks).
+- Run the action on `pull_request`. A pull request from a fork then gets a read-only token and no
+  secrets. [Pull requests from forks](README.md#pull-requests-from-forks) says what you lose there.
+- GitHub blocks `pull_request_target` in public repositories by default, until an
+  [Actions policy](https://docs.github.com/en/actions/how-tos/administer/control-workflow-execution)
+  allows it. If you allow it, it is safe with this action only because the action reads files
+  through the API and never checks out or runs the pull request's code. Do not add a checkout of
+  the pull request's head to the same job.
 - Keep `slatebox-token` in a repository secret, and leave `slate-on-forks` off unless you want
   names from fork pull requests on the token owner's Slatebox account.
 
